@@ -42,6 +42,7 @@ def update():
     camera.position = lerp(camera.position, target, min(1, 4 * time.dt))
     camera.look_at(car)
     sync()
+    update_map()
 
 def input(key):
     global speed, elapsed
@@ -70,4 +71,24 @@ def sync():
         other = remotes[m["id"]]
         other.position, other.rotation_y = Vec3(m["x"], 0.5, m["z"]), m["rot"]
         net_text.text = f"Other speed: {m['speed']:.1f}"
+
+minimap = Entity(parent=camera.ui, model='quad', color=color.black66, scale=0.25, position=(0.7, -0.32))
+
+def dot(c, x=0, z=0):
+    return Entity(parent=minimap, model='quad', color=c, scale=0.04, position=(x/100, z/100, -0.1))
+
+for e in list(scene.entities):
+    if e.color == color.orange:
+        dot(color.orange, e.x, e.z)
+me, others = dot(color.red), {}
+
+def update_map():
+    me.position = (car.x/100, car.z/100, -0.2)
+    for cid in list(others):
+        if cid not in remotes:
+            destroy(others.pop(cid))
+    for cid, other in remotes.items():
+        if cid not in others:
+            others[cid] = dot(color.blue)
+        others[cid].position = (other.x/100, other.z/100, -0.2)
 app.run()
