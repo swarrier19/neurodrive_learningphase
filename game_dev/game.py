@@ -41,11 +41,33 @@ def update():
     target = car.position - car.forward * 12 + Vec3(0, 6, 0)
     camera.position = lerp(camera.position, target, min(1, 4 * time.dt))
     camera.look_at(car)
+    sync()
 
 def input(key):
     global speed, elapsed
     if key == 'r':
         car.position, car.rotation_y = Vec3(0, 0.5, 0), 0
         health.value, speed, elapsed = 100, 0, 0
+from net import Net
+net, remotes, net_timer = Net(), {}, 0
+net_text = Text(position=(-0.85, 0.35))
 
+def sync():
+    global net_timer
+    net_timer += time.dt
+    if net_timer >= 0.05:
+        net_timer = 0
+        net.send({"type": "state", "x": car.x, "z": car.z, "rot": car.rotation_y, "speed": speed})
+    while not net.inbox.empty():
+        m = net.inbox.get()
+        if m["type"] == "left":
+            if m["id"] in remotes:
+                destroy(remotes.pop(m["id"]))
+                net_text.text = "Other player left"
+            continue
+        if m["id"] not in remotes:
+            remotes[m["id"]] = Entity(model='cube', color=color.blue, scale=(1.5, 0.8, 3))
+        other = remotes[m["id"]]
+        other.position, other.rotation_y = Vec3(m["x"], 0.5, m["z"]), m["rot"]
+        net_text.text = f"Other speed: {m['speed']:.1f}"
 app.run()
